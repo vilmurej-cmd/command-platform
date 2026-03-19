@@ -1,0 +1,182 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id              String          @id @default(uuid())
+  email           String          @unique
+  passwordHash    String
+  name            String
+  industry        String?
+  biggestStress   String[]
+  energyPeak      String?
+  timezone        String          @default("America/New_York")
+  workHoursStart  String          @default("09:00")
+  workHoursEnd    String          @default("17:00")
+  balanceTarget   Json?
+  language        String          @default("en")
+  createdAt       DateTime        @default(now())
+  updatedAt       DateTime        @updatedAt
+
+  events          Event[]
+  tasks           Task[]
+  interactions    Interaction[]
+  contacts        Contact[]
+  briefings       Briefing[]
+  balanceScores   BalanceScore[]
+  preferences     UserPreferences?
+  chatMessages    ChatMessage[]
+}
+
+model UserPreferences {
+  id                    String    @id @default(uuid())
+  userId                String    @unique
+  user                  User      @relation(fields: [userId], references: [id])
+  morningBriefingTime   String    @default("07:00")
+  eveningDebriefTime    String    @default("20:00")
+  notificationsEnabled  Boolean   @default(true)
+  contextCardsEnabled   Boolean   @default(true)
+  weekStartsOn          String    @default("monday")
+  sacredDays            String[]
+  communicationStyle    String    @default("balanced")
+  nudgeSensitivity      String    @default("gentle")
+}
+
+model Event {
+  id            String    @id @default(uuid())
+  userId        String
+  user          User      @relation(fields: [userId], references: [id])
+  title         String
+  description   String?
+  startTime     DateTime
+  endTime       DateTime
+  allDay        Boolean   @default(false)
+  category      String
+  isSacred      Boolean   @default(false)
+  isFlexible    Boolean   @default(true)
+  location      String?
+  attendees     String[]
+  reminders     Json?
+  externalId    String?
+  status        String    @default("confirmed")
+  contextCard   Json?
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+}
+
+model Task {
+  id            String    @id @default(uuid())
+  userId        String
+  user          User      @relation(fields: [userId], references: [id])
+  title         String
+  description   String?
+  category      String
+  urgency       Int       @default(3)
+  importance    Int       @default(3)
+  durationMin   Int       @default(30)
+  deadline      DateTime?
+  scheduledFor  DateTime?
+  completedAt   DateTime?
+  isCompleted   Boolean   @default(false)
+  isRecurring   Boolean   @default(false)
+  recurPattern  String?
+  tags          String[]
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+}
+
+model Contact {
+  id                String        @id @default(uuid())
+  userId            String
+  user              User          @relation(fields: [userId], references: [id])
+  name              String
+  email             String?
+  phone             String?
+  relationship      String
+  category          String
+  company           String?
+  notes             String?
+  lastContactedAt   DateTime?
+  contactFrequency  Int?
+  importance        Int           @default(3)
+  interactions      Interaction[]
+  createdAt         DateTime      @default(now())
+  updatedAt         DateTime      @updatedAt
+}
+
+model Interaction {
+  id            String    @id @default(uuid())
+  userId        String
+  user          User      @relation(fields: [userId], references: [id])
+  contactId     String?
+  contact       Contact?  @relation(fields: [contactId], references: [id])
+  contactName   String
+  type          String
+  summary       String
+  followUp      Boolean   @default(false)
+  followUpDate  DateTime?
+  followUpNote  String?
+  category      String
+  duration      Int?
+  sentiment     String?
+  createdAt     DateTime  @default(now())
+}
+
+model Briefing {
+  id              String    @id @default(uuid())
+  userId          String
+  user            User      @relation(fields: [userId], references: [id])
+  type            String
+  date            DateTime
+  intensityScore  Int?
+  narrative       String
+  topPriority     String?
+  dailyWin        String?
+  events          Json?
+  balanceData     Json?
+  recommendation  String?
+  createdAt       DateTime  @default(now())
+}
+
+model BalanceScore {
+  id          String    @id @default(uuid())
+  userId      String
+  user        User      @relation(fields: [userId], references: [id])
+  date        DateTime
+  workMinutes Int       @default(0)
+  homeMinutes Int       @default(0)
+  personalMin Int       @default(0)
+  workPct     Float     @default(0)
+  homePct     Float     @default(0)
+  personalPct Float     @default(0)
+  score       Int?
+  createdAt   DateTime  @default(now())
+
+  @@unique([userId, date])
+}
+
+model ChatMessage {
+  id          String    @id @default(uuid())
+  userId      String
+  user        User      @relation(fields: [userId], references: [id])
+  role        String
+  content     String
+  actions     Json?
+  createdAt   DateTime  @default(now())
+}
+
+model IndustryModule {
+  id            String    @id @default(uuid())
+  slug          String    @unique
+  name          String
+  description   String
+  systemPrompt  String
+  patterns      Json
+  isActive      Boolean   @default(true)
+  createdAt     DateTime  @default(now())
+}
